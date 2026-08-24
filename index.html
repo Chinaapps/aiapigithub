@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI API 调用工具</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>🤖 AI API</h1>
+                <button class="icon-btn" id="toggleSidebar" title="收起侧边栏">☰</button>
+            </div>
+            <!-- 配置管理 -->
+            <div class="config-section">
+                <div class="section-title">
+                    <span>API 配置</span>
+                    <button class="add-btn" id="addConfigBtn" title="添加配置">+</button>
+                </div>
+                <div class="config-list" id="configList">
+                    <!-- 配置项动态生成 -->
+                </div>
+            </div>
+            <!-- 模型选择 -->
+            <div class="model-section">
+                <div class="section-title">
+                    <span>模型</span>
+                    <button class="refresh-btn" id="refreshModelsBtn" title="刷新模型列表">↻</button>
+                </div>
+                <select class="model-select" id="modelSelect">
+                    <option value="">请先选择配置</option>
+                </select>
+            </div>
+            <!-- 对话历史 -->
+            <div class="history-section">
+                <div class="section-title">
+                    <span>对话历史</span>
+                    <button class="add-btn" id="newChatBtn" title="新建对话">+</button>
+                </div>
+                <div class="history-list" id="historyList">
+                    <!-- 对话历史动态生成 -->
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                <span class="version">v1.0.0</span>
+            </div>
+        </aside>
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="top-bar">
+                <div class="current-config" id="currentConfigDisplay">
+                    <span class="no-config">未选择配置</span>
+                </div>
+                <div class="top-actions">
+                    <button class="action-btn" id="clearChatBtn" title="清空当前对话">🗑️ 清空</button>
+                    <button class="action-btn" id="exportBtn" title="导出对话">📤 导出</button>
+                </div>
+            </header>
+            <!-- 聊天区域 -->
+            <div class="chat-container" id="chatContainer">
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-icon">💬</div>
+                    <h2>欢迎使用 AI API 调用工具</h2>
+                    <p>在左侧添加 API 配置，选择模型后即可开始对话</p>
+                    <div class="quick-tips">
+                        <div class="tip">
+                            <span class="tip-icon">🔗</span>
+                            <span>支持 DeepSeek、OpenAI 及各类中转站</span>
+                        </div>
+                        <div class="tip">
+                            <span class="tip-icon">🔑</span>
+                            <span>API Key 仅保存在本地浏览器，安全可靠</span>
+                        </div>
+                        <div class="tip">
+                            <span class="tip-icon">⚡</span>
+                            <span>兼容 OpenAI 格式接口，即插即用</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="messages-container" id="messagesContainer">
+                    <!-- 消息动态生成 -->
+                </div>
+            </div>
+            <!-- 输入区域 -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea 
+                        id="messageInput" 
+                        class="message-input" 
+                        placeholder="输入消息... (Shift+Enter 换行，Enter 发送)"
+                        rows="1"
+                    ></textarea>
+                    <button class="send-btn" id="sendBtn" title="发送">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-hint">
+                    <span id="charCount">0 字</span>
+                    <span class="separator">·</span>
+                    <span id="statusIndicator">就绪</span>
+                </div>
+            </div>
+        </main>
+    </div>
+    <!-- 配置弹窗 -->
+    <div class="modal-overlay" id="configModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">添加 API 配置</h3>
+                <button class="close-btn" id="closeModalBtn">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="configForm">
+                    <input type="hidden" id="configId">
+                    <div class="form-group">
+                        <label for="configName">配置名称 *</label>
+                        <input type="text" id="configName" placeholder="例如：DeepSeek、我的中转站" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="apiBase">API 地址 *</label>
+                        <input type="url" id="apiBase" placeholder="例如：https://api.deepseek.com/v1" required>
+                        <small class="form-hint">兼容 OpenAI 格式的接口地址，通常以 /v1 结尾</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="apiKey">API Key *</label>
+                        <div class="input-with-toggle">
+                            <input type="password" id="apiKey" placeholder="sk-..." required>
+                            <button type="button" class="toggle-visibility" id="toggleKeyVisibility">👁️</button>
+                        </div>
+                        <small class="form-hint">密钥仅保存在本地浏览器 localStorage 中</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="customModels">自定义模型（可选）</label>
+                        <input type="text" id="customModels" placeholder="多个模型用逗号分隔，例如：gpt-4o,claude-3-5">
+                        <small class="form-hint">如果接口不支持 /models 接口，可在此手动填写</small>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="cancelConfigBtn">取消</button>
+                        <button type="submit" class="btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- Toast 通知 -->
+    <div class="toast-container" id="toastContainer"></div>
+    <script src="js/app.js"></script>
+</body>
+</html>
